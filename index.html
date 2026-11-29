@@ -55,7 +55,7 @@
     >
   </noscript>
 
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261129">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261130">
 
   <script type="application/ld+json">
     {
@@ -1986,39 +1986,45 @@
               </p>
             </div>
 
-            <dl class="contact-details">
-              <div class="contact-details__item">
-                <dt>Mobile / WhatsApp</dt>
-                <dd><a href="tel:+8801552353827" class="contact-details__link">+880 1552 353827</a></dd>
-              </div>
-              <div class="contact-details__item">
-                <dt>Official Email</dt>
-                <dd><a href="mailto:neerfort@gmail.com" class="contact-details__link">neerfort@gmail.com</a></dd>
-              </div>
-              <div class="contact-details__item">
-                <dt>Dhaka Office</dt>
-                <dd>218, Sahera Tropical Center, Elephant Road (Bata Signal), Dhaka</dd>
-              </div>
-              <div class="contact-details__item">
-                <dt>Chittagong Office</dt>
-                <dd>#613, Shah Niketon (5th Floor), GEC Circle (Beside Of Yunscow City Center), 4202 4000 Chittagong, Bangladesh</dd>
-              </div>
-            </dl>
-
-            <div class="contact-quick-actions" aria-label="Direct contact actions">
-              <a href="tel:+8801552353827" class="contact-action-btn contact-action-btn--primary">
-                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                <span>Call</span>
-              </a>
-              <a href="https://wa.me/8801552353827" target="_blank" rel="noopener noreferrer" class="contact-action-btn contact-action-btn--whatsapp">
-                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                <span>WhatsApp</span>
-              </a>
-              <a href="mailto:neerfort@gmail.com?subject=NeerFort%20Engineering%20Consultation" class="contact-action-btn">
-                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                <span>Email</span>
-              </a>
-            </div>
+            <!-- One row per channel: label, value and action in a single target (no duplicate links) -->
+            <ul class="contact-channels" aria-label="Direct contact channels">
+              <li>
+                <a href="tel:+8801552353827" class="contact-channel contact-channel--call">
+                  <span class="contact-channel__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+                  </span>
+                  <span class="contact-channel__text">
+                    <span class="contact-channel__label">Call &middot; Mobile / WhatsApp</span>
+                    <span class="contact-channel__value">+880 1552 353827</span>
+                  </span>
+                  <span class="contact-channel__cta" aria-hidden="true">Call</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://wa.me/8801552353827" target="_blank" rel="noopener noreferrer" class="contact-channel contact-channel--whatsapp" aria-label="Chat on WhatsApp, +880 1552 353827 (opens in a new tab)">
+                  <span class="contact-channel__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+                  </span>
+                  <span class="contact-channel__text">
+                    <span class="contact-channel__label">WhatsApp Chat</span>
+                    <span class="contact-channel__value">+880 1552 353827</span>
+                  </span>
+                  <span class="contact-channel__cta" aria-hidden="true">Chat</span>
+                </a>
+              </li>
+              <li>
+                <a href="mailto:neerfort@gmail.com?subject=NeerFort%20Engineering%20Consultation" class="contact-channel contact-channel--email">
+                  <span class="contact-channel__icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                  </span>
+                  <span class="contact-channel__text">
+                    <span class="contact-channel__label">Official Email</span>
+                    <span class="contact-channel__value">neerfort@gmail.com</span>
+                  </span>
+                  <span class="contact-channel__cta" aria-hidden="true">Email</span>
+                </a>
+              </li>
+            </ul>
 
             <p class="contact-desk__trust">
               Tender pre-qualification documents, technical certificates and BOQ samples are available upon formal request.
@@ -2027,7 +2033,14 @@
 
           <!-- Right Column: Compact 4-Field Inquiry Form -->
           <div class="contact-form-panel" data-reveal data-reveal-delay="80">
-            <form id="consultation-form" class="inquiry-form" novalidate>
+            <!-- data-lead-endpoint: Google Apps Script Web App /exec URL. Empty = submission disabled;
+                 the form then falls back to the local "Prepare Inquiry Brief" workflow only. -->
+            <form id="consultation-form" class="inquiry-form" novalidate data-lead-endpoint="https://script.google.com/macros/s/AKfycbz9cpHeAiZFr9rsgP--QpLfMq-_Crn05f5d-ehS8OTYmRznDTFac2KiCiru8sWovVS7Sw/exec">
+              <div class="inquiry-form__head">
+                <h3 class="inquiry-form__title">Send a Project Inquiry</h3>
+                <p class="inquiry-form__hint">Fields marked <span class="req">*</span> are required.</p>
+              </div>
+
               <div class="form-row">
                 <div class="form-field">
                   <label for="client-name">Full Name <span class="req" aria-hidden="true">*</span></label>
@@ -2037,6 +2050,7 @@
                     name="name"
                     required
                     autocomplete="name"
+                    maxlength="100"
                     aria-describedby="error-client-name"
                     placeholder="e.g., Engr. Tanvir Ahmed"
                   >
@@ -2052,6 +2066,7 @@
                     required
                     autocomplete="tel"
                     inputmode="tel"
+                    maxlength="25"
                     aria-describedby="error-client-phone"
                     placeholder="e.g., 015XX-XXXXXX"
                   >
@@ -2079,27 +2094,56 @@
                 <textarea
                   id="project-message"
                   name="message"
-                  rows="3"
+                  rows="4"
                   required
+                  maxlength="2000"
                   aria-describedby="error-project-message"
                   placeholder="Briefly describe your project scope, location, or engineering requirements..."
                 ></textarea>
-                <p id="error-project-message" class="field-error" role="alert" hidden></p>
+                <div class="field-meta">
+                  <p id="error-project-message" class="field-error" role="alert" hidden></p>
+                  <span id="project-message-count" class="field-count" aria-hidden="true">0 / 2000</span>
+                </div>
+              </div>
+
+              <!-- Honeypot: invisible to people, left empty by real visitors; filled-in submissions are rejected -->
+              <div class="form-hp" aria-hidden="true">
+                <label for="client-website">Leave this field empty</label>
+                <input type="text" id="client-website" name="website" tabindex="-1" autocomplete="off">
               </div>
 
               <div id="form-error" class="form-error" role="alert" aria-live="assertive" hidden></div>
+              <p id="form-status" class="form-status" role="status" aria-live="polite" hidden></p>
 
               <div class="form-actions">
-                <button type="submit" id="prepare-inquiry-btn" class="btn btn--primary btn--lg">
-                  <span>Prepare Inquiry Brief</span>
+                <button type="submit" id="submit-inquiry-btn" class="btn btn--primary btn--lg" value="submit" hidden>
+                  <span class="btn__spinner" aria-hidden="true"></span>
+                  <span id="submit-inquiry-label">Submit Inquiry</span>
+                  <svg class="icon-sm btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                </button>
+                <button type="submit" id="prepare-inquiry-btn" class="btn btn--primary btn--lg" value="brief">
+                  <span id="prepare-inquiry-label">Prepare Inquiry Brief</span>
                   <svg class="icon-sm btn__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                 </button>
               </div>
 
-              <p class="form-note">
+              <p id="form-note" class="form-note">
                 Prepared locally in your browser &mdash; review your formatted brief and complete sending via Email, WhatsApp, or Copy.
               </p>
             </form>
+
+            <!-- Confirmed-submission panel (shown only after the endpoint confirms the lead was stored) -->
+            <div id="inquiry-success" class="inquiry-success" tabindex="-1" hidden>
+              <span class="inquiry-success__check" aria-hidden="true">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
+              </span>
+              <div class="inquiry-success__body">
+                <h3 class="inquiry-success__title">Inquiry received</h3>
+                <p class="inquiry-success__text">Thank you. Our engineering desk will review your project details and contact you on the mobile number you provided.</p>
+                <p class="inquiry-success__ref">Reference: <strong id="inquiry-reference"></strong></p>
+                <button type="button" id="new-inquiry-btn" class="text-action-btn">Send another inquiry</button>
+              </div>
+            </div>
 
             <!-- Persistent Inquiry Ready Panel (Appears after successful validation) -->
             <div id="inquiry-ready-panel" class="inquiry-ready" role="region" aria-labelledby="inquiry-ready-title" aria-live="polite" hidden>
@@ -2472,6 +2516,6 @@
     </div>
   </div>
 
-  <script src="assets/js/main.js?v=20261129" defer></script>
+  <script src="assets/js/main.js?v=20261130" defer></script>
 </body>
 </html>

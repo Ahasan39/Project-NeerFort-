@@ -1640,16 +1640,46 @@
   const editInquiryBtn = document.getElementById('edit-inquiry-btn');
   const clearInquiryBtn = document.getElementById('clear-inquiry-btn');
 
+  const submitInquiryBtn = document.getElementById('submit-inquiry-btn');
+  const submitInquiryLabel = document.getElementById('submit-inquiry-label');
+  const prepareInquiryBtn = document.getElementById('prepare-inquiry-btn');
+  const prepareInquiryLabel = document.getElementById('prepare-inquiry-label');
+  const formStatus = document.getElementById('form-status');
+  const formNote = document.getElementById('form-note');
+  const messageInput = document.getElementById('project-message');
+  const messageCount = document.getElementById('project-message-count');
+  const inquirySuccess = document.getElementById('inquiry-success');
+  const inquiryReference = document.getElementById('inquiry-reference');
+  const newInquiryBtn = document.getElementById('new-inquiry-btn');
+
   const COMPANY_EMAIL = 'neerfort@gmail.com';
   const COMPANY_WHATSAPP_DIGITS = '8801552353827';
+
+  // Only an https://script.google.com/macros/s/…/exec endpoint is accepted (or a local test endpoint on localhost).
+  const leadEndpoint = (() => {
+    const raw = (form?.getAttribute('data-lead-endpoint') || '').trim();
+    if (/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(raw)) return raw;
+    if (/^http:\/\/(localhost|127\.0\.0\.1):\d+\//.test(raw) && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) return raw;
+    return '';
+  })();
+  const SUBMIT_TIMEOUT_MS = 20000;
+  const formReadyAt = performance.now();
+  let isSubmitting = false;
+  let pendingSubmissionId = '';
 
   let lastPreparedBrief = '';
   let copyFeedbackTimer = null;
 
-  function isValidBangladeshPhone(rawValue) {
+  // Bangladesh mobile (01XXXXXXXXX / +8801… / 008801…) or international E.164 (+ and 8–15 digits).
+  // Mirrors the server-side rule in integrations/google-apps-script/Code.gs.
+  function isValidPhone(rawValue) {
     const cleaned = rawValue.replace(/[\s\-().]/g, '');
-    return /^(?:(?:\+?880|00880)1[3-9]\d{8}|01[3-9]\d{8})$/.test(cleaned);
+    if (/^(?:(?:\+?880|00880)1[3-9]\d{8}|01[3-9]\d{8})$/.test(cleaned)) return true;
+    return /^(?:\+|00)[1-9]\d{7,14}$/.test(cleaned) && !/^(?:\+|00)880/.test(cleaned);
   }
+
+  const FIELD_LIMITS = { name: 100, phone: 25, message: 2000 };
+  const MESSAGE_MIN = 10;
 
   function formatNormalizedPhone(rawValue) {
     const cleaned = rawValue.replace(/[\s\-().]/g, '');
@@ -1660,6 +1690,9 @@
       return `+${cleaned}`;
     }
     if (/^008801[3-9]\d{8}$/.test(cleaned)) {
+      return `+${cleaned.slice(2)}`;
+    }
+    if (/^00[1-9]\d{7,14}$/.test(cleaned)) {
       return `+${cleaned.slice(2)}`;
     }
     return cleaned.startsWith('+') ? cleaned : rawValue.trim();
@@ -1691,18 +1724,22 @@
       case 'name':
         if (!value) return 'Please enter your full name.';
         if (value.length < 2) return 'Please enter at least 2 characters for your name.';
+        if (value.length > FIELD_LIMITS.name) return `Please keep your name under ${FIELD_LIMITS.name} characters.`;
         return '';
       case 'phone':
         if (!value) return 'Please enter your mobile number.';
-        if (!isValidBangladeshPhone(value)) {
-          return 'Enter a valid Bangladesh mobile number (e.g., 015XXXXXXXX or +880 15XXXXXXXX).';
+        if (!isValidPhone(value)) {
+          return 'Enter a valid mobile number, e.g. 015XXXXXXXX, +880 15XXXXXXXX, or an international number starting with +.';
         }
         return '';
       case 'projectType':
         if (!value) return 'Please select a project type.';
+        if (![...inputEl.options].some((opt) => opt.value && opt.value === value)) return 'Please select a project type from the list.';
         return '';
       case 'message':
         if (!value) return 'Please enter your project details.';
+        if (value.length < MESSAGE_MIN) return `Please add a little more detail (at least ${MESSAGE_MIN} characters).`;
+        if (value.length > FIELD_LIMITS.message) return `Please keep project details under ${FIELD_LIMITS.message} characters.`;
         return '';
       default:
         return '';
@@ -1738,12 +1775,20 @@
         if (inquiryReadyPanel && !inquiryReadyPanel.hidden && inquiryStaleBadge) {
           inquiryStaleBadge.hidden = false;
         }
+        // Content changed: a later submission is a new lead, so it gets a new idempotency key.
+        pendingSubmissionId = '';
       });
     });
 
+    messageInput?.addEventListener('input', syncMessageCount);
+    syncMessageCount();
+    configureSubmissionMode();
+
     form.addEventListener('submit', (event) => {
       event.preventDefault();
+      if (isSubmitting) return;
 
+      const intent = event.submitter?.value || (leadEndpoint ? 'submit' : 'brief');
       let firstInvalid = null;
       let errorCount = 0;
 
@@ -1759,11 +1804,12 @@
       });
 
       if (errorCount > 0) {
+        const action = intent === 'submit' ? 'submitting your inquiry' : 'preparing your inquiry brief';
         if (formError) {
           formError.textContent =
             errorCount === 1
-              ? 'Please correct the highlighted field before preparing your inquiry brief.'
-              : `Please review and correct the ${errorCount} highlighted fields before preparing your inquiry brief.`;
+              ? `Please correct the highlighted field before ${action}.`
+              : `Please review and correct the ${errorCount} highlighted fields before ${action}.`;
           formError.hidden = false;
         }
         firstInvalid?.focus();
@@ -1775,45 +1821,211 @@
         formError.textContent = '';
       }
 
-      const data = {
-        name: form.elements.namedItem('name')?.value.trim() || '',
-        phone: form.elements.namedItem('phone')?.value.trim() || '',
-        projectType: form.elements.namedItem('projectType')?.value || '',
-        message: form.elements.namedItem('message')?.value.trim() || ''
-      };
-
-      const formattedBrief = buildFormattedBrief(data);
-      lastPreparedBrief = formattedBrief;
-
-      const subjectText = `NeerFort Inquiry: ${data.projectType} — ${data.name}`;
-      const mailtoHref = `mailto:${COMPANY_EMAIL}?subject=${encodeURIComponent(subjectText)}&body=${encodeURIComponent(formattedBrief)}`;
-      const whatsappHref = `https://wa.me/${COMPANY_WHATSAPP_DIGITS}?text=${encodeURIComponent(formattedBrief)}`;
-
-      if (inquiryPreviewText) {
-        inquiryPreviewText.textContent = formattedBrief;
+      const data = collectInquiryData();
+      if (intent === 'submit' && leadEndpoint) {
+        submitLead(data);
+      } else {
+        prepareBrief(data);
       }
-      if (dispatchEmailBtn) {
-        dispatchEmailBtn.setAttribute('href', mailtoHref);
-      }
-      if (dispatchWhatsappBtn) {
-        dispatchWhatsappBtn.setAttribute('href', whatsappHref);
-      }
-      if (inquiryStaleBadge) {
-        inquiryStaleBadge.hidden = true;
-      }
-      if (inquiryReadyPanel) {
-        inquiryReadyPanel.hidden = false;
-        inquiryReadyPanel.scrollIntoView({
-          behavior: prefersReducedMotion.matches ? 'auto' : 'smooth',
-          block: 'nearest'
-        });
-      }
-
-      showToast(
-        'Your inquiry brief is formatted locally below. Complete sending via Email, WhatsApp, or Copy.',
-        mailtoHref
-      );
     });
+  }
+
+  function collectInquiryData() {
+    const clean = (value) => String(value || '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim();
+    return {
+      name: clean(form.elements.namedItem('name')?.value),
+      phone: clean(form.elements.namedItem('phone')?.value),
+      projectType: form.elements.namedItem('projectType')?.value || '',
+      message: clean(form.elements.namedItem('message')?.value)
+    };
+  }
+
+  function syncMessageCount() {
+    if (!messageInput || !messageCount) return;
+    const length = messageInput.value.length;
+    messageCount.textContent = `${length} / ${FIELD_LIMITS.message}`;
+    messageCount.classList.toggle('is-near-limit', length > FIELD_LIMITS.message * 0.9);
+  }
+
+  // Submission is enabled only when a verified Apps Script endpoint is configured on the form.
+  function configureSubmissionMode() {
+    if (!form || !submitInquiryBtn || !prepareInquiryBtn) return;
+    if (leadEndpoint) {
+      submitInquiryBtn.hidden = false;
+      prepareInquiryBtn.classList.remove('btn--primary');
+      prepareInquiryBtn.classList.add('btn--outline', 'btn--secondary-brief');
+      if (prepareInquiryLabel) prepareInquiryLabel.textContent = 'Send via WhatsApp / Email';
+      if (formNote) {
+        formNote.textContent =
+          'Submit sends your inquiry directly to the NeerFort engineering desk. Your details are used only to respond to this inquiry. Prefer messaging? Use “Send via WhatsApp / Email” to prepare a ready-to-send brief.';
+      }
+    } else {
+      submitInquiryBtn.hidden = true;
+    }
+  }
+
+  function setStatus(message) {
+    if (!formStatus) return;
+    formStatus.textContent = message;
+    formStatus.hidden = !message;
+  }
+
+  function setSubmitting(active) {
+    isSubmitting = active;
+    form?.setAttribute('aria-busy', String(active));
+    [submitInquiryBtn, prepareInquiryBtn].forEach((btn) => {
+      if (btn) btn.disabled = active;
+    });
+    submitInquiryBtn?.classList.toggle('is-loading', active);
+    if (submitInquiryLabel) submitInquiryLabel.textContent = active ? 'Submitting…' : 'Submit Inquiry';
+  }
+
+  function showSubmitError(message) {
+    setStatus('');
+    if (formError) {
+      formError.textContent = message;
+      formError.hidden = false;
+    }
+  }
+
+  function newSubmissionId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') return window.crypto.randomUUID();
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+
+  async function submitLead(data) {
+    // Same idempotency key is reused for retries of unchanged content, so a retry after an
+    // uncertain network failure cannot create a duplicate row (the server deduplicates on it).
+    if (!pendingSubmissionId) pendingSubmissionId = newSubmissionId();
+
+    const payload = new URLSearchParams({
+      name: data.name,
+      phone: formatNormalizedPhone(data.phone),
+      projectType: data.projectType,
+      message: data.message,
+      website: form.elements.namedItem('website')?.value || '',
+      submissionId: pendingSubmissionId,
+      elapsedMs: String(Math.round(performance.now() - formReadyAt))
+    });
+
+    setSubmitting(true);
+    setStatus('Submitting your inquiry…');
+
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeoutId = controller ? window.setTimeout(() => controller.abort(), SUBMIT_TIMEOUT_MS) : null;
+    let result = null;
+    let transportFailed = false;
+
+    try {
+      // application/x-www-form-urlencoded keeps this a CORS "simple request" (no preflight),
+      // which Apps Script Web Apps cannot answer. The JSON acknowledgement is read after redirect.
+      const response = await fetch(leadEndpoint, {
+        method: 'POST',
+        body: payload,
+        redirect: 'follow',
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: controller ? controller.signal : undefined
+      });
+      if (response.ok) {
+        const text = await response.text();
+        try {
+          result = JSON.parse(text);
+        } catch {
+          result = null;
+        }
+      }
+    } catch {
+      transportFailed = true;
+    } finally {
+      if (timeoutId) window.clearTimeout(timeoutId);
+      setSubmitting(false);
+    }
+
+    const confirmed =
+      result && result.ok === true && typeof result.leadId === 'string' && /^NF-\d{8}-[A-Z0-9]{6}$/.test(result.leadId);
+
+    if (confirmed) {
+      handleLeadConfirmed(result.leadId);
+      return;
+    }
+
+    if (transportFailed) {
+      showSubmitError(
+        'We could not confirm that your inquiry reached us (connection problem). Your details are still here — please try again. A retry will not create a duplicate. You can also reach us on WhatsApp at +880 1552 353827.'
+      );
+      return;
+    }
+
+    const code = result && typeof result.code === 'string' ? result.code : '';
+    if (code === 'VALIDATION') {
+      showSubmitError('Some details could not be accepted. Please check your entries and try again.');
+    } else if (code === 'RATE_LIMIT') {
+      showSubmitError(
+        'We have already received several inquiries from this number recently. Please wait a while before sending another, or contact us on WhatsApp at +880 1552 353827.'
+      );
+    } else {
+      showSubmitError(
+        'Sorry, your inquiry could not be submitted right now. Your details are still here — please try again shortly, or send them using “Send via WhatsApp / Email”.'
+      );
+    }
+  }
+
+  function handleLeadConfirmed(leadId) {
+    setStatus('');
+    pendingSubmissionId = '';
+    form.reset();
+    form.querySelectorAll('[aria-invalid]').forEach((el) => setFieldValidation(el, ''));
+    syncMessageCount();
+    lastPreparedBrief = '';
+    if (inquiryReadyPanel) inquiryReadyPanel.hidden = true;
+    if (inquiryReference) inquiryReference.textContent = leadId;
+    form.hidden = true;
+    if (inquirySuccess) {
+      inquirySuccess.hidden = false;
+      inquirySuccess.focus({ preventScroll: true });
+      inquirySuccess.scrollIntoView({ behavior: prefersReducedMotion.matches ? 'auto' : 'smooth', block: 'nearest' });
+    }
+  }
+
+  newInquiryBtn?.addEventListener('click', () => {
+    if (inquirySuccess) inquirySuccess.hidden = true;
+    if (form) form.hidden = false;
+    document.getElementById('client-name')?.focus();
+  });
+
+  function prepareBrief(data) {
+    const formattedBrief = buildFormattedBrief(data);
+    lastPreparedBrief = formattedBrief;
+
+    const subjectText = `NeerFort Inquiry: ${data.projectType} — ${data.name}`;
+    const mailtoHref = `mailto:${COMPANY_EMAIL}?subject=${encodeURIComponent(subjectText)}&body=${encodeURIComponent(formattedBrief)}`;
+    const whatsappHref = `https://wa.me/${COMPANY_WHATSAPP_DIGITS}?text=${encodeURIComponent(formattedBrief)}`;
+
+    if (inquiryPreviewText) {
+      inquiryPreviewText.textContent = formattedBrief;
+    }
+    if (dispatchEmailBtn) {
+      dispatchEmailBtn.setAttribute('href', mailtoHref);
+    }
+    if (dispatchWhatsappBtn) {
+      dispatchWhatsappBtn.setAttribute('href', whatsappHref);
+    }
+    if (inquiryStaleBadge) {
+      inquiryStaleBadge.hidden = true;
+    }
+    if (inquiryReadyPanel) {
+      inquiryReadyPanel.hidden = false;
+      inquiryReadyPanel.scrollIntoView({
+        behavior: prefersReducedMotion.matches ? 'auto' : 'smooth',
+        block: 'nearest'
+      });
+    }
+
+    showToast(
+      'Your inquiry brief is formatted locally below. Complete sending via Email, WhatsApp, or Copy.',
+      mailtoHref
+    );
   }
 
   async function copyFormattedBrief() {
@@ -1872,6 +2084,9 @@
     if (!form) return;
     form.reset();
     lastPreparedBrief = '';
+    pendingSubmissionId = '';
+    syncMessageCount();
+    setStatus('');
     form.querySelectorAll('[aria-invalid]').forEach((el) => setFieldValidation(el, ''));
     if (formError) {
       formError.hidden = true;
@@ -1992,7 +2207,12 @@
         const contactSection = document.getElementById('contact');
 
         if (projectTypeSelect && discipline) {
+          if (form?.hidden) {
+            form.hidden = false;
+            if (inquirySuccess) inquirySuccess.hidden = true;
+          }
           projectTypeSelect.value = discipline;
+          pendingSubmissionId = '';
           setFieldValidation(projectTypeSelect, '');
           if (inquiryReadyPanel && !inquiryReadyPanel.hidden && inquiryStaleBadge) {
             inquiryStaleBadge.hidden = false;

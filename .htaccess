@@ -37,7 +37,13 @@ AddDefaultCharset UTF-8
 # --------------------------------------------------------------------------
 <IfModule mod_rewrite.c>
   RewriteRule (^|/)\.(?!well-known/) - [F,L]
+  # Apps Script source is kept in the repo for version control only — never serve it
+  RewriteRule ^integrations(/|$) - [F,L]
 </IfModule>
+
+<FilesMatch "(?i)\.(gs)$">
+  Require all denied
+</FilesMatch>
 
 <FilesMatch "(?i)\.(bak|backup|old|orig|save|swp|tmp|log|sql|sqlite|db|ini|conf|config|env|sh|ps1|py|md|psd|ai|eps|docx?|xlsx?|pptx?|zip|rar|7z|gz|tar)$">
   Require all denied
@@ -62,7 +68,9 @@ AddDefaultCharset UTF-8
 
 # --------------------------------------------------------------------------
 # 4. Security headers
-#    CSP origins: Google Fonts stylesheet + font files only. The single
+#    CSP origins: Google Fonts (stylesheet + font files) and the Google Apps
+#    Script lead endpoint (script.google.com, which redirects the JSON reply to
+#    script.googleusercontent.com) for connect-src only. The single
 #    inline handler (font stylesheet onload) is allowed by its SHA-256 hash.
 #    If that <link onload="..."> text is ever edited, recompute the hash.
 # --------------------------------------------------------------------------
@@ -77,7 +85,7 @@ AddDefaultCharset UTF-8
   # preload only after every subdomain is confirmed to work over HTTPS.
   Header always set Strict-Transport-Security "max-age=31536000"
 
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
 
   Header always unset X-Powered-By
 </IfModule>
