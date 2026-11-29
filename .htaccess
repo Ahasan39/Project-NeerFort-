@@ -1,0 +1,116 @@
+# ==========================================================================
+# NeerFort — Production configuration for Hostinger Shared Hosting
+# (Apache-compatible / LiteSpeed). Applies only on the Hostinger server:
+# GitHub Pages ignores this file, so none of these headers are active there.
+#
+# Canonical address: https://neerfort.com/ (HTTPS, no "www").
+# After each deploy: bump the ?v= value on styles.css and main.js in
+# index.html, then purge the Hostinger CDN cache from hPanel.
+# ==========================================================================
+
+Options -Indexes
+DirectoryIndex index.html
+AddDefaultCharset UTF-8
+
+# --------------------------------------------------------------------------
+# 1. HTTPS + canonical host (www -> apex) in a single 301 hop
+#    X-Forwarded-Proto check prevents redirect loops behind the Hostinger CDN.
+# --------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  RewriteCond %{HTTP_HOST} ^www\.neerfort\.com$ [NC]
+  RewriteRule ^ https://neerfort.com%{REQUEST_URI} [L,R=301]
+
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Serve the homepage at "/" only (avoid a duplicate /index.html URL)
+  RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+  RewriteRule ^index\.html$ https://%{HTTP_HOST}/ [L,R=301]
+</IfModule>
+
+# --------------------------------------------------------------------------
+# 2. Access restrictions — never serve hidden files, VCS data, backups,
+#    logs or source documents. (.well-known stays reachable for SSL issuance.)
+# --------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteRule (^|/)\.(?!well-known/) - [F,L]
+</IfModule>
+
+<FilesMatch "(?i)\.(bak|backup|old|orig|save|swp|tmp|log|sql|sqlite|db|ini|conf|config|env|sh|ps1|py|md|psd|ai|eps|docx?|xlsx?|pptx?|zip|rar|7z|gz|tar)$">
+  Require all denied
+</FilesMatch>
+
+<FilesMatch "^(\.htaccess|\.htpasswd|\.gitignore|\.gitattributes|composer\.(json|lock)|package(-lock)?\.json)$">
+  Require all denied
+</FilesMatch>
+
+# --------------------------------------------------------------------------
+# 3. MIME types used by the site
+# --------------------------------------------------------------------------
+<IfModule mod_mime.c>
+  AddType image/webp                 .webp
+  AddType image/svg+xml              .svg
+  AddType font/woff2                 .woff2
+  AddType application/manifest+json  .webmanifest
+  AddType text/javascript            .js
+  AddType application/xml            .xml
+  AddCharset UTF-8 .html .css .js .xml .txt .svg
+</IfModule>
+
+# --------------------------------------------------------------------------
+# 4. Security headers
+#    CSP origins: Google Fonts stylesheet + font files only. The single
+#    inline handler (font stylesheet onload) is allowed by its SHA-256 hash.
+#    If that <link onload="..."> text is ever edited, recompute the hash.
+# --------------------------------------------------------------------------
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+
+  # HSTS (browsers ignore it on plain HTTP). 1 year; add includeSubDomains /
+  # preload only after every subdomain is confirmed to work over HTTPS.
+  Header always set Strict-Transport-Security "max-age=31536000"
+
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+
+  Header always unset X-Powered-By
+</IfModule>
+
+# --------------------------------------------------------------------------
+# 5. Browser caching
+#    HTML always revalidates; CSS/JS are versioned with ?v= in index.html.
+# --------------------------------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault                          "access plus 1 hour"
+  ExpiresByType text/html                 "access plus 0 seconds"
+  ExpiresByType text/css                  "access plus 7 days"
+  ExpiresByType text/javascript           "access plus 7 days"
+  ExpiresByType application/javascript    "access plus 7 days"
+  ExpiresByType image/webp                "access plus 30 days"
+  ExpiresByType image/jpeg                "access plus 30 days"
+  ExpiresByType image/png                 "access plus 30 days"
+  ExpiresByType image/svg+xml             "access plus 30 days"
+  ExpiresByType font/woff2                "access plus 1 year"
+  ExpiresByType application/xml           "access plus 1 day"
+  ExpiresByType text/plain                "access plus 1 day"
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# --------------------------------------------------------------------------
+# 6. Compression (LiteSpeed also compresses automatically; harmless if both)
+# --------------------------------------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/javascript application/javascript application/json application/ld+json application/xml image/svg+xml
+</IfModule>

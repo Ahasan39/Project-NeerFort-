@@ -96,7 +96,7 @@
         {
           src: 'assets/images/project-btcl-strengthening.jpg',
           webp: 'assets/images/project-btcl-strengthening.webp',
-          caption: 'BTCL HQ — Completed structural FRP wrapping & seismic strengthening grid',
+          caption: 'BTCL HQ — Structural strengthening works: completed grid-pattern wall strengthening',
           width: 396,
           height: 297
         },

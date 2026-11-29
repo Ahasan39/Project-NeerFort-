@@ -1164,6 +1164,12 @@ button, input, select, textarea {
   transform: scale(1.022);
 }
 
+/* Disclosure label sits bottom-left so the floating WhatsApp button never covers it */
+.about-showcase__media .media-photo-tag {
+  right: auto;
+  left: 10px;
+}
+
 /* ==========================================================================
    3. ENGINEERING TRACK RECORD / STATISTICS (SPRINT 4 ARCHITECTURAL LEDGER)
    ========================================================================== */
@@ -1770,6 +1776,64 @@ button, input, select, textarea {
   margin-top: 0.95rem;
   display: flex;
   justify-content: flex-end;
+}
+
+/* Compact single-column service cards on small phones (< 640px only).
+   From 640px the image sits beside the summary at 4:3, so tablet/desktop are unchanged. */
+@media (max-width: 639.98px) {
+  .service-module__topbar {
+    padding-bottom: 0.7rem;
+  }
+
+  .service-module__main {
+    gap: 0.8rem;
+    margin-top: 0.85rem;
+  }
+
+  .service-module__media {
+    aspect-ratio: 16 / 10;
+  }
+
+  .service-module__desc {
+    margin-top: 0.4rem;
+  }
+
+  .service-module__tags {
+    gap: 0.32rem;
+    margin-top: 0.8rem;
+    padding-top: 0.75rem;
+  }
+
+  .service-module__tags .tag {
+    font-size: 0.72rem;
+    padding: 0.22rem 0.52rem;
+  }
+
+  /* Two equal-width, full-width actions: primary (navy) above secondary (gold outline) */
+  .service-module__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding-top: 0.85rem;
+  }
+
+  .service-scope-toggle,
+  .service-inquire-link {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0.55rem 1rem;
+    font-size: 0.84rem;
+  }
+
+  .service-inquire-link:hover {
+    transform: none;
+  }
+
+  .service-module__drawer {
+    margin-top: 0.85rem;
+    padding: 1rem;
+  }
 }
 
 /* ==========================================================================
@@ -2686,10 +2750,20 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-sm);
+  --card-hover-motion: 380ms var(--ease-standard);
+}
+
+/* Hover lift uses the independent `translate` property so it never fights the
+   scroll-reveal `transform`. The reveal selector is matched here (0,3,0) so its
+   opacity/transform-only transition list cannot strip the hover transitions. */
+.project-card,
+.js-motion-ready .project-card[data-reveal] {
   transition:
-    border-color var(--transition-base),
-    transform var(--transition-base),
-    box-shadow var(--transition-base);
+    opacity var(--transition-reveal),
+    transform var(--transition-reveal),
+    translate var(--card-hover-motion),
+    border-color var(--card-hover-motion),
+    box-shadow var(--card-hover-motion);
 }
 
 .project-card::before {
@@ -2701,18 +2775,60 @@ button, input, select, textarea {
   height: 3px;
   background: linear-gradient(90deg, var(--gold-500), var(--gold-300));
   opacity: 0;
-  transition: opacity var(--transition-base);
+  transition: opacity var(--card-hover-motion);
   z-index: 4;
 }
 
-.project-card:hover {
-  border-color: rgba(201, 166, 107, 0.68);
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-hover);
+/* Pointer hover only (no sticky hover on touch) + equivalent keyboard feedback */
+@media (hover: hover) {
+  .project-card:hover {
+    translate: 0 -4px;
+    border-color: rgba(201, 166, 107, 0.62);
+    box-shadow: 0 22px 44px -20px rgba(16, 24, 32, 0.24), 0 2px 8px rgba(16, 24, 32, 0.04);
+  }
+
+  .project-card:hover::before {
+    opacity: 1;
+  }
+
+  .project-card:hover .project-card__media img {
+    transform: scale(1.03);
+  }
+
+  .project-card:hover .project-card__tag {
+    background-color: rgba(201, 166, 107, 0.11);
+    border-color: rgba(201, 166, 107, 0.28);
+    color: var(--navy-900);
+  }
+
+  .project-card:hover .project-specs-btn:not(.project-specs-btn--spotlight) {
+    border-color: rgba(201, 166, 107, 0.62);
+  }
 }
 
-.project-card:hover::before {
+.project-card:has(.project-specs-btn:focus-visible) {
+  translate: 0 -4px;
+  border-color: rgba(201, 166, 107, 0.62);
+  box-shadow: 0 22px 44px -20px rgba(16, 24, 32, 0.24), 0 2px 8px rgba(16, 24, 32, 0.04);
+}
+
+.project-card:has(.project-specs-btn:focus-visible)::before {
   opacity: 1;
+}
+
+.project-card:has(.project-specs-btn:focus-visible) .project-card__media img {
+  transform: scale(1.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card,
+  .js-motion-ready .project-card[data-reveal] {
+    translate: none !important;
+  }
+
+  .project-card .project-card__media img {
+    transform: none !important;
+  }
 }
 
 .project-card__media {
@@ -2730,11 +2846,7 @@ button, input, select, textarea {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transition: transform 520ms var(--ease-standard);
-}
-
-.project-card:hover .project-card__media img {
-  transform: scale(1.04);
+  transition: transform 640ms var(--ease-standard);
 }
 
 /* Authentic 2-Photo Site Diptych Presentation (Avoids Low-Res Upscaling) */
@@ -2959,12 +3071,10 @@ button, input, select, textarea {
   background-color: var(--bg-page);
   border: 1px solid var(--border-light);
   color: var(--ink-secondary);
-}
-
-.project-card:hover .project-card__tag {
-  background-color: rgba(201, 166, 107, 0.11);
-  border-color: rgba(201, 166, 107, 0.28);
-  color: var(--navy-900);
+  transition:
+    background-color var(--card-hover-motion, 380ms ease),
+    border-color var(--card-hover-motion, 380ms ease),
+    color var(--card-hover-motion, 380ms ease);
 }
 
 .project-card__footer {
@@ -3019,6 +3129,60 @@ button, input, select, textarea {
 
 .project-specs-btn:hover svg {
   transform: translateX(2px);
+}
+
+/* Small phones (< 640px): balanced chip grids, readable affiliation, full-width CTA */
+@media (max-width: 639.98px) {
+  .project-spotlight__body {
+    gap: 1rem;
+  }
+
+  .project-card__body {
+    gap: 1rem;
+  }
+
+  .project-card__meta {
+    gap: 0.35rem 0.55rem;
+  }
+
+  /* Timeline flows after the location instead of hanging alone on the right */
+  .project-card__time {
+    margin-left: 0;
+  }
+
+  .project-card__tags,
+  .project-spotlight__figures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .project-card__tag,
+  .project-spotlight__figure {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    line-height: 1.3;
+  }
+
+  .project-card__footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+    padding-top: 0.85rem;
+  }
+
+  .project-card__org {
+    white-space: normal;
+    overflow: visible;
+    line-height: 1.45;
+  }
+
+  .project-specs-btn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
 }
 
 /* Additional Verified Record Strip */
