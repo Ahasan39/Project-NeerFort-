@@ -2261,7 +2261,223 @@
     });
   }
 
+  // Team Carousel: centred active card with one blurred neighbour on each side, continuous looping
+  // autoplay (paused during touch/drag and keyboard focus, off for reduced motion, with a pause button), arrows,
+  // pagination, swipe / drag and keyboard. Cards are counted from the markup (HTML order = sequence),
+  // so adding a member only requires another <li class="team-card">. Always opens on the first card.
+  function initTeamCarousels() {
+    document.querySelectorAll('[data-team-carousel]').forEach((root) => {
+      const stage = root.querySelector('.team-carousel__track');
+      const prevBtn = root.querySelector('[data-team-prev]');
+      const nextBtn = root.querySelector('[data-team-next]');
+      const dotsEl = root.querySelector('[data-team-dots]');
+      const pauseBtn = root.querySelector('[data-team-pause]');
+      const statusEl = root.querySelector('[data-team-status]');
+      if (!stage) return;
+
+      const cards = Array.from(stage.querySelectorAll(':scope > .team-card'));
+      const total = cards.length;
+      if (total === 0) return;
+
+      const AUTOPLAY_MS = 4200;
+      const MAX_DOTS = 6;
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const hasSlides = total > 1;
+      let current = 0;
+      let timer = null;
+      let userPaused = prefersReducedMotion.matches;
+      let interacting = false; // touch / drag in progress
+      let focusPaused = false; // keyboard focus inside the carousel
+      let inView = true;
+
+      cards.forEach((card, i) => {
+        card.setAttribute('role', 'group');
+        card.setAttribute('aria-roledescription', 'slide');
+        card.setAttribute('aria-label', `${i + 1} of ${total}`);
+        card.addEventListener('click', () => {
+          if (Number(card.dataset.pos) !== 0) goTo(i, true);
+        });
+      });
+
+      // Relative position of card i to the active card on a circular list: 0 centre, ±1 neighbours.
+      const relPos = (i) => {
+        let pos = (((i - current) % total) + total) % total;
+        if (pos > total / 2) pos -= total;
+        return pos;
+      };
+
+      function render() {
+        cards.forEach((card, i) => {
+          const pos = relPos(i);
+          const prevPos = card.dataset.pos === undefined ? pos : Number(card.dataset.pos);
+          const clamped = Math.max(-2, Math.min(2, pos));
+          // Cards wrapping to the opposite side jump without sweeping across the centre card.
+          if (Math.abs(clamped - Math.max(-2, Math.min(2, prevPos))) > 1) {
+            card.classList.add('is-jumping');
+            card.dataset.pos = String(clamped);
+            void card.offsetWidth;
+            card.classList.remove('is-jumping');
+          } else {
+            card.dataset.pos = String(clamped);
+          }
+          card.setAttribute('aria-hidden', String(pos !== 0));
+        });
+        dotsEl?.querySelectorAll('.team-carousel__dot').forEach((dot, i) => {
+          dot.setAttribute('aria-current', String(i === current));
+        });
+        const counter = dotsEl?.querySelector('.team-carousel__counter');
+        if (counter) counter.textContent = `${pad2(current + 1)} / ${pad2(total)}`;
+      }
+
+      function announce() {
+        if (!statusEl) return;
+        const card = cards[current];
+        const name = card.querySelector('.team-card__name')?.textContent.trim() || '';
+        const role = card.querySelector('.team-card__role')?.textContent.trim() || '';
+        statusEl.textContent = `${name}${role ? `, ${role}` : ''} (${current + 1} of ${total})`;
+      }
+
+      function goTo(index, byUser = false) {
+        current = ((index % total) + total) % total;
+        render();
+        if (byUser) {
+          announce();
+          restartAutoplay();
+        }
+      }
+
+      const isPaused = () => userPaused || interacting || focusPaused || !inView || document.hidden || prefersReducedMotion.matches;
+      function stopAutoplay() {
+        if (timer) window.clearInterval(timer);
+        timer = null;
+      }
+      function restartAutoplay() {
+        stopAutoplay();
+        if (!hasSlides || isPaused()) return;
+        timer = window.setInterval(() => goTo(current + 1), AUTOPLAY_MS);
+      }
+      function syncPauseButton() {
+        if (!pauseBtn) return;
+        pauseBtn.setAttribute('aria-pressed', String(userPaused));
+        pauseBtn.setAttribute('aria-label', userPaused ? 'Play automatic team slider' : 'Pause automatic team slider');
+        pauseBtn.querySelector('[data-icon-pause]')?.classList.toggle('is-hidden', userPaused);
+        pauseBtn.querySelector('[data-icon-play]')?.classList.toggle('is-hidden', !userPaused);
+      }
+
+      // Pager: dots, or a compact counter for long teams
+      if (dotsEl) {
+        dotsEl.innerHTML = '';
+        if (total > MAX_DOTS) {
+          const counter = document.createElement('span');
+          counter.className = 'team-carousel__counter';
+          counter.setAttribute('aria-hidden', 'true');
+          dotsEl.appendChild(counter);
+        } else {
+          cards.forEach((card, i) => {
+            const name = card.querySelector('.team-card__name')?.textContent.trim() || `member ${i + 1}`;
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'team-carousel__dot';
+            dot.setAttribute('aria-label', `Show ${name} (${i + 1} of ${total})`);
+            dot.addEventListener('click', () => goTo(i, true));
+            dotsEl.appendChild(dot);
+          });
+        }
+      }
+
+      [prevBtn, nextBtn, dotsEl, pauseBtn].forEach((el) => {
+        if (el) el.hidden = !hasSlides;
+      });
+      if (pauseBtn && prefersReducedMotion.matches) pauseBtn.hidden = true;
+      root.classList.toggle('is-static', !hasSlides);
+      stage.tabIndex = hasSlides ? 0 : -1;
+
+      prevBtn?.addEventListener('click', () => goTo(current - 1, true));
+      nextBtn?.addEventListener('click', () => goTo(current + 1, true));
+      pauseBtn?.addEventListener('click', () => {
+        userPaused = !userPaused;
+        syncPauseButton();
+        restartAutoplay();
+      });
+
+      stage.addEventListener('keydown', (event) => {
+        const keys = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: total - 1 };
+        if (!(event.key in keys) || !hasSlides) return;
+        event.preventDefault();
+        goTo(keys[event.key], true);
+      });
+
+      // Swipe (touch) and drag (mouse): a horizontal move of ~40px changes slide; vertical scroll stays native.
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+      stage.addEventListener('pointerdown', (event) => {
+        if (!hasSlides || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        tracking = true;
+        startX = event.clientX;
+        startY = event.clientY;
+        interacting = true;
+        stopAutoplay();
+      });
+      const endSwipe = (event) => {
+        if (!tracking) return;
+        tracking = false;
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          stage.dataset.swiped = '1';
+          goTo(current + (dx < 0 ? 1 : -1), true);
+          window.setTimeout(() => { delete stage.dataset.swiped; }, 0);
+        }
+        interacting = false;
+        restartAutoplay();
+      };
+      stage.addEventListener('pointerup', endSwipe);
+      stage.addEventListener('pointercancel', () => {
+        tracking = false;
+        interacting = false;
+        restartAutoplay();
+      });
+      stage.addEventListener('click', (event) => {
+        if (stage.dataset.swiped) event.stopPropagation();
+      }, true);
+      stage.addEventListener('dragstart', (event) => event.preventDefault());
+
+      // Only keyboard focus pauses autoplay; a mouse click on an arrow or dot does not stop the loop.
+      root.addEventListener('focusin', (event) => {
+        if (event.target.matches(':focus-visible') && event.target !== pauseBtn) {
+          focusPaused = true;
+          stopAutoplay();
+        }
+      });
+      root.addEventListener('focusout', (event) => {
+        if (!root.contains(event.relatedTarget)) {
+          focusPaused = false;
+          restartAutoplay();
+        }
+      });
+      document.addEventListener('visibilitychange', restartAutoplay);
+      prefersReducedMotion.addEventListener?.('change', () => {
+        if (prefersReducedMotion.matches) userPaused = true;
+        syncPauseButton();
+        restartAutoplay();
+      });
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+          inView = entries.some((entry) => entry.isIntersecting);
+          restartAutoplay();
+        }, { threshold: 0.25 }).observe(root);
+      }
+
+      render();
+      announce();
+      syncPauseButton();
+      restartAutoplay();
+    });
+  }
+
   // Initial Render & Interactive Module Bootstrap
+  initTeamCarousels();
   initHeroSlider();
   initServicesCatalogue();
   initExposureMarquee();

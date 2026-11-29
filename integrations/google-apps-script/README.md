@@ -35,6 +35,20 @@ local *Prepare Inquiry Brief* workflow, so no visitor is ever shown a false succ
 `.htaccess` already allows `https://script.google.com` and `https://script.googleusercontent.com`
 in the CSP `connect-src`; the website will not reach the endpoint without that header deployed.
 
+## 2b. Sheet formatting & Lead Dashboard (optional, presentation only)
+
+1. In the Apps Script project: **Files → + → Script**, name it `Formatting`, paste [`Formatting.gs`](Formatting.gs), **Save**.
+2. Select **`setupLeadManagement`** → **Run** (owner account). It formats `Engineering Leads`
+   (navy header with gold rule, banded rows, widths, wrap, frozen header, filter on rows 1–1000,
+   Status colours) and creates a formula-only `Lead Dashboard` tab with KPI cards, summaries and charts.
+3. Check **Execution log**: the JSON line must show `leadRowsBefore` = `leadRowsAfter`,
+   `headersUnchanged: true` and `statusDropdownPresent: true`.
+
+It never writes lead values, keeps the Status dropdown and the text format of Lead IDs / mobile
+numbers, aborts if the 8 headers differ, and can be re-run safely. **No new deployment is needed** —
+the live Web App keeps running its deployed version. Re-run it once the sheet passes ~1000 leads so
+banding, filter and Status colours extend to the new rows.
+
 ## 3. Updating the script later
 
 Edit the code, then **Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy**.
