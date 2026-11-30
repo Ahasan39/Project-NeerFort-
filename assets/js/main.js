@@ -445,6 +445,49 @@
       .replace(/'/g, '&#39;');
   }
 
+  // Centralized Zero-PII Analytics Helpers (GA4 + Meta Pixel)
+  // Never pass name, phone, email, message, leadId, raw href, or URL query strings.
+  function cleanAnalyticsParams(params) {
+    if (!params || typeof params !== 'object') return {};
+    const cleaned = {};
+    Object.keys(params).forEach((key) => {
+      const value = params[key];
+      if (value !== undefined && value !== null && value !== '') {
+        cleaned[key] = value;
+      }
+    });
+    return cleaned;
+  }
+
+  function trackGAEvent(eventName, params = {}) {
+    if (!eventName || typeof window.gtag !== 'function') return;
+    try {
+      window.gtag('event', eventName, cleanAnalyticsParams(params));
+    } catch {
+      // Never let analytics errors interrupt site UX
+    }
+  }
+
+  function trackMetaEvent(eventName, params = {}) {
+    if (!eventName || typeof window.fbq !== 'function') return;
+    try {
+      window.fbq('track', eventName, cleanAnalyticsParams(params));
+    } catch {
+      // Never let analytics errors interrupt site UX
+    }
+  }
+
+  function getContactLinkLocation(linkEl) {
+    if (!linkEl || typeof linkEl.closest !== 'function') return 'other';
+    if (linkEl.closest('#inquiry-ready-panel')) return 'brief_panel';
+    if (linkEl.closest('#toast-notification')) return 'toast';
+    if (linkEl.closest('.utility-bar')) return 'utility_bar';
+    if (linkEl.closest('#mobile-drawer')) return 'mobile_drawer';
+    if (linkEl.closest('#contact')) return 'contact_section';
+    if (linkEl.closest('footer, .site-footer')) return 'footer';
+    return 'other';
+  }
+
   // Update category filter badge counts dynamically from dataset
   function syncFilterCounts() {
     const counts = {
@@ -1137,6 +1180,15 @@
     }
 
     clearWhatsappError();
+    trackGAEvent('whatsapp_click', {
+      method: 'whatsapp_widget',
+      link_type: 'whatsapp',
+      location: 'floating_widget'
+    });
+    trackMetaEvent('Contact', {
+      content_name: 'whatsapp_widget',
+      content_category: 'floating_widget'
+    });
     const whatsappUrl = `https://wa.me/${COMPANY_WHATSAPP_DIGITS}?text=${encodeURIComponent(messageText)}`;
     const newTab = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     if (newTab) {
@@ -1946,6 +1998,20 @@
       result && result.ok === true && typeof result.leadId === 'string' && /^NF-\d{8}-[A-Z0-9]{6}$/.test(result.leadId);
 
     if (confirmed) {
+      const safeProjectType =
+        projectTypeSelect && [...projectTypeSelect.options].some((opt) => opt.value && opt.value === data.projectType)
+          ? data.projectType
+          : undefined;
+      trackGAEvent('generate_lead', {
+        form_name: 'consultation_form',
+        method: 'google_apps_script',
+        project_type: safeProjectType,
+        status: 'confirmed'
+      });
+      trackMetaEvent('Lead', {
+        content_name: 'consultation_form',
+        content_category: safeProjectType
+      });
       handleLeadConfirmed(result.leadId);
       return;
     }
@@ -2476,7 +2542,60 @@
     });
   }
 
+  // Delegated Zero-PII Contact Link Tracking (WhatsApp, Phone, Email)
+  function initAnalyticsTracking() {
+    document.addEventListener('click', (event) => {
+      const target = event.target;
+      if (!target || typeof target.closest !== 'function') return;
+
+      const whatsappLink = target.closest('a[href^="https://wa.me/"]');
+      if (whatsappLink) {
+        const location = getContactLinkLocation(whatsappLink);
+        trackGAEvent('whatsapp_click', {
+          method: 'whatsapp',
+          link_type: 'whatsapp',
+          location
+        });
+        trackMetaEvent('Contact', {
+          content_name: 'whatsapp',
+          content_category: location
+        });
+        return;
+      }
+
+      const telLink = target.closest('a[href^="tel:"]');
+      if (telLink) {
+        const location = getContactLinkLocation(telLink);
+        trackGAEvent('contact', {
+          method: 'phone',
+          link_type: 'tel',
+          location
+        });
+        trackMetaEvent('Contact', {
+          content_name: 'phone_call',
+          content_category: location
+        });
+        return;
+      }
+
+      const mailtoLink = target.closest('a[href^="mailto:"]');
+      if (mailtoLink) {
+        const location = getContactLinkLocation(mailtoLink);
+        trackGAEvent('contact', {
+          method: 'email',
+          link_type: 'mailto',
+          location
+        });
+        trackMetaEvent('Contact', {
+          content_name: 'email',
+          content_category: location
+        });
+      }
+    });
+  }
+
   // Initial Render & Interactive Module Bootstrap
+  initAnalyticsTracking();
   initTeamCarousels();
   initHeroSlider();
   initServicesCatalogue();
