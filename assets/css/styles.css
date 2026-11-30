@@ -2588,6 +2588,70 @@ button, input, select, textarea {
   color: var(--gold-300);
 }
 
+/* Phones: wider but shorter card (reference-style), neighbours peek from behind,
+   controls grouped in the centre so they stay clear of the floating WhatsApp button. */
+@media (max-width: 639.98px) {
+  .team-carousel {
+    grid-template-columns: 1fr 44px auto 44px 1fr;
+    grid-template-areas:
+      'track track track track track'
+      '. prev pager next .';
+    column-gap: 0.6rem;
+  }
+
+  .team-carousel__track {
+    padding: 6px 0 10px;
+    --team-shift: 62%;
+  }
+
+  .team-card {
+    width: 84%;
+    padding: 1.25rem 1.1rem 1.2rem;
+  }
+
+  .team-card[data-pos='-1'],
+  .team-card[data-pos='1'] {
+    opacity: 0.38;
+  }
+
+  .team-card[data-pos='-1'] { transform: translateX(calc(var(--team-shift) * -1)) scale(0.8); }
+  .team-card[data-pos='1'] { transform: translateX(var(--team-shift)) scale(0.8); }
+
+  .team-card__portrait {
+    width: 104px;
+    height: 104px;
+    padding: 3px;
+    box-shadow: 0 0 0 5px rgba(201, 166, 107, 0.06);
+  }
+
+  .team-card__category {
+    margin-top: 0.75rem;
+    font-size: 0.58rem;
+  }
+
+  .team-card__name {
+    margin-top: 0.3rem;
+    font-size: 1.12rem;
+  }
+
+  .team-card__role {
+    font-size: 0.68rem;
+  }
+
+  .team-card__desc {
+    max-width: none;
+    margin-top: 0.7rem;
+    padding-top: 0.7rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
 @media (min-width: 640px) {
   .team-carousel {
     grid-template-areas:
