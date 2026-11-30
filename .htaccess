@@ -88,26 +88,26 @@ AddDefaultCharset UTF-8
   # preload only after every subdomain is confirmed to work over HTTPS.
   Header always set Strict-Transport-Security "max-age=31536000"
 
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM=' 'sha256-lOHriDJ0PvjMEbMm6UsP+NHEQ5LDplCk/ozKkGClsF8='; style-src 'self' https://fonts.googleapis.com 'sha256-p3DIx5MSAYnhWPxvayUsSTd1La+I+wU8DFCSkXjgRDU='; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM=' 'sha256-ZSKm75WTJ10hOnqbbGcA+pzilM7X9pSrmkcXBACAyVI='; style-src 'self' https://fonts.googleapis.com 'sha256-wqQxaY7yCVzau7A2r58RoRMUh+6630Q78VNRMKn2KPE='; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
 
   Header always unset X-Powered-By
 </IfModule>
 
 # --------------------------------------------------------------------------
 # 5. Browser caching
-#    HTML always revalidates; CSS/JS are versioned with ?v= in index.html.
+#    HTML always revalidates; versioned CSS/JS and static media cache 1 year.
 # --------------------------------------------------------------------------
 <IfModule mod_expires.c>
   ExpiresActive On
   ExpiresDefault                          "access plus 1 hour"
   ExpiresByType text/html                 "access plus 0 seconds"
-  ExpiresByType text/css                  "access plus 7 days"
-  ExpiresByType text/javascript           "access plus 7 days"
-  ExpiresByType application/javascript    "access plus 7 days"
-  ExpiresByType image/webp                "access plus 30 days"
-  ExpiresByType image/jpeg                "access plus 30 days"
-  ExpiresByType image/png                 "access plus 30 days"
-  ExpiresByType image/svg+xml             "access plus 30 days"
+  ExpiresByType text/css                  "access plus 1 year"
+  ExpiresByType text/javascript           "access plus 1 year"
+  ExpiresByType application/javascript    "access plus 1 year"
+  ExpiresByType image/webp                "access plus 1 year"
+  ExpiresByType image/jpeg                "access plus 1 year"
+  ExpiresByType image/png                 "access plus 1 year"
+  ExpiresByType image/svg+xml             "access plus 1 year"
   ExpiresByType font/woff2                "access plus 1 year"
   ExpiresByType application/xml           "access plus 1 day"
   ExpiresByType text/plain                "access plus 1 day"
@@ -116,6 +116,9 @@ AddDefaultCharset UTF-8
 <IfModule mod_headers.c>
   <FilesMatch "\.html$">
     Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(css|js|webp|jpe?g|png|svg|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>
 

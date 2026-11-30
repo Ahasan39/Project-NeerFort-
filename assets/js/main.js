@@ -1386,7 +1386,7 @@
       }, INTERVAL_MS);
     }
 
-    function goToSlide(nextIndex) {
+    function goToSlide(nextIndex, { initial = false } = {}) {
       const count = HERO_SLIDES.length;
       currentIndex = ((nextIndex % count) + count) % count;
       const slideData = HERO_SLIDES[currentIndex];
@@ -1399,11 +1399,16 @@
 
       dots.forEach((dot, idx) => {
         const active = idx === currentIndex;
-        dot.classList.remove('is-active');
         dot.setAttribute('aria-selected', String(active));
-        if (active) {
-          void dot.offsetWidth;
-          dot.classList.add('is-active');
+        if (initial) {
+          dot.classList.toggle('is-active', active);
+        } else {
+          dot.classList.remove('is-active');
+          if (active) {
+            window.requestAnimationFrame(() => {
+              dot.classList.add('is-active');
+            });
+          }
         }
       });
 
@@ -1494,7 +1499,7 @@
       });
     }
 
-    goToSlide(0);
+    goToSlide(0, { initial: true });
     startAutoplay();
   }
 
@@ -1577,9 +1582,13 @@
     siteHeader?.classList.toggle('is-scrolled', scrollTop > 28);
 
     if (scrollProgressBar) {
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = docHeight > 0 ? Math.min(Math.max(scrollTop / docHeight, 0), 1) : 0;
-      scrollProgressBar.style.transform = `scaleX(${progress.toFixed(4)})`;
+      if (scrollTop <= 0) {
+        scrollProgressBar.style.transform = 'scaleX(0)';
+      } else {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = docHeight > 0 ? Math.min(Math.max(scrollTop / docHeight, 0), 1) : 0;
+        scrollProgressBar.style.transform = `scaleX(${progress.toFixed(4)})`;
+      }
     }
   }
 
@@ -1592,7 +1601,7 @@
 
   window.addEventListener('scroll', requestScrollSync, { passive: true });
   window.addEventListener('resize', requestScrollSync, { passive: true });
-  syncScrollUI();
+  requestScrollSync();
 
   if ('IntersectionObserver' in window && observedSections.length > 0) {
     const observer = new IntersectionObserver(
@@ -2383,8 +2392,11 @@
           if (Math.abs(clamped - Math.max(-2, Math.min(2, prevPos))) > 1) {
             card.classList.add('is-jumping');
             card.dataset.pos = String(clamped);
-            void card.offsetWidth;
-            card.classList.remove('is-jumping');
+            window.requestAnimationFrame(() => {
+              window.requestAnimationFrame(() => {
+                card.classList.remove('is-jumping');
+              });
+            });
           } else {
             card.dataset.pos = String(clamped);
           }
