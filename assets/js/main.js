@@ -462,6 +462,7 @@
   function trackGAEvent(eventName, params = {}) {
     if (!eventName || typeof window.gtag !== 'function') return;
     try {
+      if (typeof window.__nfLoadAnalytics === 'function') window.__nfLoadAnalytics();
       window.gtag('event', eventName, cleanAnalyticsParams(params));
     } catch {
       // Never let analytics errors interrupt site UX
@@ -471,6 +472,7 @@
   function trackMetaEvent(eventName, params = {}) {
     if (!eventName || typeof window.fbq !== 'function') return;
     try {
+      if (typeof window.__nfLoadAnalytics === 'function') window.__nfLoadAnalytics();
       window.fbq('track', eventName, cleanAnalyticsParams(params));
     } catch {
       // Never let analytics errors interrupt site UX
@@ -2327,10 +2329,10 @@
     });
   }
 
-  // Team Carousel: centred active card with one blurred neighbour on each side, continuous looping
+  // Team Carousel: centred active card with one receding neighbour on each side, continuous looping
   // autoplay (paused during touch/drag and keyboard focus, off for reduced motion, with a pause button), arrows,
   // pagination, swipe / drag and keyboard. Cards are counted from the markup (HTML order = sequence),
-  // so adding a member only requires another <li class="team-card">. Always opens on the first card.
+  // so adding a member only requires another <article class="team-card">. Always opens on the first card.
   function initTeamCarousels() {
     document.querySelectorAll('[data-team-carousel]').forEach((root) => {
       const stage = root.querySelector('.team-carousel__track');

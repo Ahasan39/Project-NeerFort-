@@ -73,9 +73,9 @@ AddDefaultCharset UTF-8
 #    script.googleusercontent.com) for connect-src, Google Analytics 4
 #    (gtag.js via www.googletagmanager.com plus GA4 collection endpoints), and
 #    Meta Pixel (fbevents.js via connect.facebook.net plus www.facebook.com).
-#    Inline scripts (font stylesheet onload + GA4 + Meta Pixel init blocks) are
-#    allowed by SHA-256 hash without 'unsafe-inline'. If any inline snippet is
-#    edited, recompute its SHA-256 hash.
+#    Inline critical <style>, preload onload handlers, and the deferred GA4 +
+#    Meta Pixel init <script> are allowed strictly by SHA-256 hash without
+#    'unsafe-inline'. If any inline snippet is edited, recompute its hash.
 # --------------------------------------------------------------------------
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
@@ -88,7 +88,7 @@ AddDefaultCharset UTF-8
   # preload only after every subdomain is confirmed to work over HTTPS.
   Header always set Strict-Transport-Security "max-age=31536000"
 
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM=' 'sha256-pWHWf7K+y/etpSZ08XB1X8q57IB8k4JaVwFHlAsIn/Q=' 'sha256-DAzD8YD8faS+Q/Udi7g1rW9HSjfMznc2NE5IWKyC5Sg='; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net 'unsafe-hashes' 'sha256-1jAmyYXcRq6zFldLe/GCgIDJBiOONdXjTLgEFMDnDSM=' 'sha256-lOHriDJ0PvjMEbMm6UsP+NHEQ5LDplCk/ozKkGClsF8='; style-src 'self' https://fonts.googleapis.com 'sha256-p3DIx5MSAYnhWPxvayUsSTd1La+I+wU8DFCSkXjgRDU='; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com https://connect.facebook.net; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
 
   Header always unset X-Powered-By
 </IfModule>
